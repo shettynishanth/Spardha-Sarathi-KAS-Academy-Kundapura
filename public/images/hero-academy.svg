@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="720" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#071529" />
+      <stop offset="60%" stop-color="#0B1F3A" />
+      <stop offset="100%" stop-color="#132E53" />
+    </linearGradient>
+    <linearGradient id="sun" x1="780" y1="60" x2="1150" y2="540" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F97316" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#1D4ED8" stop-opacity="0.06" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="720" fill="url(#bg)" />
+  <rect x="740" y="60" width="400" height="440" rx="4" fill="url(#sun)" />
+  <!-- Architectural academic facade pillars -->
+  <g stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="2">
+    <line x1="0" y1="560" x2="1200" y2="560" />
+    <line x1="0" y1="600" x2="1200" y2="600" />
+    <line x1="0" y1="640" x2="1200" y2="640" />
+  </g>
+  <g fill="#FFFFFF" fill-opacity="0.06">
+    <rect x="120" y="140" width="52" height="420" />
+    <rect x="220" y="140" width="52" height="420" />
+    <rect x="320" y="140" width="52" height="420" />
+    <rect x="420" y="140" width="52" height="420" />
+    <rect x="520" y="140" width="52" height="420" />
+  </g>
+  <!-- Pediment roof -->
+  <polygon points="80,140 346,48 612,140" fill="#FFFFFF" fill-opacity="0.09" stroke="#D97706" stroke-opacity="0.45" stroke-width="2" />
+  <!-- Tiered lecture seating silhouette -->
+  <path d="M640 520 L1140 520 L1140 560 L600 560 Z" fill="#1E4273" />
+  <path d="M680 465 L1140 465 L1140 505 L645 505 Z" fill="#193864" />
+  <path d="M720 410 L1140 410 L1140 450 L690 450 Z" fill="#132E53" />
+  <!-- Window mullions -->
+  <g stroke="#93C5FD" stroke-opacity="0.22" stroke-width="2">
+    <rect x="760" y="90" width="110" height="260" />
+    <rect x="890" y="90" width="110" height="260" />
+    <rect x="1020" y="90" width="100" height="260" />
+  </g>
+  <!-- Institutional gold & saffron accent bars -->
+  <rect x="120" y="556" width="140" height="4" fill="#EA580C" />
+  <rect x="275" y="556" width="60" height="4" fill="#D97706" />
+</svg>

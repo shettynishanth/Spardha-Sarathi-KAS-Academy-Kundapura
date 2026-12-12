@@ -1,0 +1,1055 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum RoleCode {
+  SUPER_ADMIN
+  INSTITUTE_ADMIN
+  PRINCIPAL
+  BRANCH_MANAGER
+  ACCOUNTANT
+  ADMISSION_STAFF
+  FACULTY
+  STUDENT
+  PARENT
+}
+
+enum StaffType {
+  FACULTY
+  ADMIN
+  COUNSELOR
+  ACCOUNTS
+  MANAGEMENT
+}
+
+enum EmploymentType {
+  FULL_TIME
+  PART_TIME
+  VISITING
+}
+
+enum EmploymentStatus {
+  ACTIVE
+  ON_LEAVE
+  RESIGNED
+  TERMINATED
+}
+
+enum StudentStatus {
+  ACTIVE
+  INACTIVE
+  COMPLETED
+  TRANSFERRED
+  SUSPENDED
+}
+
+enum GuardianRelation {
+  FATHER
+  MOTHER
+  GUARDIAN
+}
+
+enum DocumentOwnerType {
+  STUDENT
+  FACULTY
+  STAFF
+}
+
+enum DocumentCategory {
+  PROFILE_PHOTO
+  IDENTITY_PROOF
+  EDUCATIONAL_CERT
+  OTHER
+}
+
+enum DocumentStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  ON_LEAVE
+}
+
+enum ExamType {
+  MOCK_TEST
+  WEEKLY_TEST
+  MONTHLY_TEST
+  UNIT_TEST
+  MID_TERM
+  FINAL_EXAM
+  MODEL_EXAM
+  PRACTICE_TEST
+  OTHER
+}
+
+enum ExamResultStatus {
+  DRAFT
+  MARKS_SUBMITTED
+  UNDER_REVIEW
+  RETURNED_FOR_CORRECTION
+  APPROVED
+  PUBLISHED
+}
+
+enum ExamRegistrationStatus {
+  REGISTERED
+  CANCELLED
+}
+
+enum ExamMarkStatus {
+  EVALUATED
+  ABSENT
+  EXEMPT
+}
+
+enum ExamResultOutcome {
+  PASS
+  FAIL
+  ABSENT
+  EXEMPT
+}
+
+model Institute {
+  id        String   @id @default(uuid()) @db.Uuid
+  code      String   @unique
+  name      String
+  shortName String   @map("short_name")
+  email     String?
+  phone     String?
+  website   String?
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  branches        Branch[]
+  academicYears   AcademicYear[]
+  courses         Course[]
+  batches         Batch[]
+  users           User[]
+  roleAssignments UserRoleAssignment[]
+  staffMembers    Staff[]
+  facultyMembers  Faculty[]
+  students        Student[]
+  guardians       Guardian[]
+  documents       DocumentRecord[]
+  numberSequences    NumberSequence[]
+  auditLogs          AuditLog[]
+  notifications      Notification[]
+  attendanceSessions AttendanceSession[]
+  attendanceRecords  AttendanceRecord[]
+  examinations       Examination[]
+  examSubjects       ExamSubject[]
+  examRegistrations  ExamRegistration[]
+  examMarks          ExamMark[]
+  examStudentResults ExamStudentResult[]
+
+  @@map("institutes")
+}
+
+model Branch {
+  id             String   @id @default(uuid()) @db.Uuid
+  instituteId    String   @map("institute_id") @db.Uuid
+  code           String
+  name           String
+  city           String
+  state          String
+  address        String?
+  phone          String?
+  email          String?
+  timezone       String   @default("Asia/Kolkata")
+  isHeadquarters Boolean  @default(false) @map("is_headquarters")
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  institute          Institute                  @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  defaultUsers       User[]                     @relation("UserDefaultBranch")
+  roleAssignments    UserRoleAssignment[]
+  batches            Batch[]
+  staffMembers       Staff[]
+  facultyMembers     Faculty[]
+  facultyAssignments FacultyBranchAssignment[]
+  students           Student[]
+  enrollments        StudentEnrollmentHistory[]
+  documents          DocumentRecord[]
+  auditLogs          AuditLog[]
+  notifications      Notification[]
+  attendanceSessions AttendanceSession[]
+  attendanceRecords  AttendanceRecord[]
+  examinations       Examination[]
+  examRegistrations  ExamRegistration[]
+  examStudentResults ExamStudentResult[]
+
+  @@unique([instituteId, code])
+  @@index([instituteId, isActive])
+  @@map("branches")
+}
+
+model AcademicYear {
+  id          String   @id @default(uuid()) @db.Uuid
+  instituteId String   @map("institute_id") @db.Uuid
+  code        String
+  name        String
+  startDate   DateTime @map("start_date") @db.Date
+  endDate     DateTime @map("end_date") @db.Date
+  isCurrent   Boolean  @default(false) @map("is_current")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  institute          Institute                  @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  batches            Batch[]
+  students           Student[]
+  enrollments        StudentEnrollmentHistory[]
+  attendanceSessions AttendanceSession[]
+  attendanceRecords  AttendanceRecord[]
+  examinations       Examination[]
+  examStudentResults ExamStudentResult[]
+
+  @@unique([instituteId, code])
+  @@index([instituteId, isCurrent, isActive])
+  @@map("academic_years")
+}
+
+model Course {
+  id             String   @id @default(uuid()) @db.Uuid
+  instituteId    String   @map("institute_id") @db.Uuid
+  code           String
+  title          String
+  vertical       String
+  durationMonths Int      @default(12) @map("duration_months")
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  institute          Institute                  @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  batches            Batch[]
+  students           Student[]
+  enrollments        StudentEnrollmentHistory[]
+  attendanceSessions AttendanceSession[]
+  attendanceRecords  AttendanceRecord[]
+  examinations       Examination[]
+  examStudentResults ExamStudentResult[]
+
+  @@unique([instituteId, code])
+  @@index([instituteId, isActive])
+  @@map("courses")
+}
+
+model Batch {
+  id             String   @id @default(uuid()) @db.Uuid
+  instituteId    String   @map("institute_id") @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  courseId       String   @map("course_id") @db.Uuid
+  academicYearId String   @map("academic_year_id") @db.Uuid
+  code           String
+  name           String
+  shift          String   @default("MORNING")
+  maxCapacity    Int      @default(60) @map("max_capacity")
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  institute          Institute                  @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  branch             Branch                     @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  course             Course                     @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  academicYear       AcademicYear               @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  students           Student[]
+  enrollments        StudentEnrollmentHistory[]
+  facultyAssignments FacultyBatchAssignment[]
+  attendanceSessions AttendanceSession[]
+  attendanceRecords  AttendanceRecord[]
+  examinations       Examination[]
+  examStudentResults ExamStudentResult[]
+
+  @@unique([instituteId, code])
+  @@index([instituteId, branchId, courseId, isActive])
+  @@map("batches")
+}
+
+model NumberSequence {
+  id          String   @id @default(uuid()) @db.Uuid
+  instituteId String   @map("institute_id") @db.Uuid
+  scopeKey    String   @map("scope_key")
+  lastValue   Int      @default(0) @map("last_value")
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  institute Institute @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+
+  @@unique([instituteId, scopeKey])
+  @@map("number_sequences")
+}
+
+model User {
+  id              String     @id @default(uuid()) @db.Uuid
+  authUserId      String     @unique @map("auth_user_id") @db.Uuid
+  instituteId     String     @map("institute_id") @db.Uuid
+  defaultBranchId String?    @map("default_branch_id") @db.Uuid
+  email           String     @unique
+  phone           String?    @unique
+  fullName        String     @map("full_name")
+  avatarUrl       String?    @map("avatar_url")
+  status          UserStatus @default(ACTIVE)
+  lastLoginAt     DateTime?  @map("last_login_at") @db.Timestamptz(6)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  institute            Institute              @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  defaultBranch        Branch?                @relation("UserDefaultBranch", fields: [defaultBranchId], references: [id], onDelete: SetNull)
+  roleAssignments      UserRoleAssignment[]   @relation("AssignedUser")
+  assignedRoles        UserRoleAssignment[]   @relation("AssignedBy")
+  staffProfile         Staff?
+  facultyProfile       Faculty?
+  studentProfile       Student?
+  guardianProfile      Guardian?
+  studentStatusChanges StudentStatusHistory[] @relation("StudentStatusChangedBy")
+  staffStatusChanges   StaffStatusHistory[]   @relation("StaffStatusChangedBy")
+  uploadedDocuments          DocumentRecord[]              @relation("DocumentUploadedBy")
+  archivedDocuments          DocumentRecord[]              @relation("DocumentArchivedBy")
+  auditLogs                  AuditLog[]
+  notifications              Notification[]
+  markedAttendanceSessions   AttendanceSession[]           @relation("AttendanceSessionMarkedBy")
+  modifiedAttendanceSessions AttendanceSession[]           @relation("AttendanceSessionModifiedBy")
+  markedAttendanceRecords    AttendanceRecord[]            @relation("AttendanceRecordMarkedBy")
+  modifiedAttendanceRecords  AttendanceRecord[]            @relation("AttendanceRecordModifiedBy")
+  attendanceCorrections      AttendanceCorrectionHistory[] @relation("AttendanceCorrectionChangedBy")
+  createdExaminations        Examination[]                 @relation("ExamCreatedBy")
+  submittedExaminations      Examination[]                 @relation("ExamSubmittedBy")
+  reviewedExaminations       Examination[]                 @relation("ExamReviewedBy")
+  approvedExaminations       Examination[]                 @relation("ExamApprovedBy")
+  publishedExaminations      Examination[]                 @relation("ExamPublishedBy")
+  registeredExams            ExamRegistration[]            @relation("ExamRegRegisteredBy")
+  cancelledExamRegistrations ExamRegistration[]            @relation("ExamRegCancelledBy")
+  enteredExamMarks           ExamMark[]                    @relation("ExamMarkEnteredBy")
+  submittedExamMarks         ExamMark[]                    @relation("ExamMarkSubmittedBy")
+  correctedExamMarks         ExamMark[]                    @relation("ExamMarkCorrectedBy")
+  examMarkCorrections        ExamMarkCorrectionHistory[]   @relation("ExamMarkCorrChangedBy")
+  examStatusTransitions      ExamStatusTransitionHistory[] @relation("ExamTransitionActedBy")
+
+  @@index([instituteId, status])
+  @@index([defaultBranchId])
+  @@map("users")
+}
+
+model Role {
+  id             String   @id @default(uuid()) @db.Uuid
+  code           RoleCode @unique
+  name           String
+  description    String?
+  hierarchyLevel Int      @map("hierarchy_level")
+  isSystem       Boolean  @default(true) @map("is_system")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  permissions     RolePermission[]
+  userAssignments UserRoleAssignment[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String   @id @default(uuid()) @db.Uuid
+  code        String   @unique
+  module      String
+  action      String
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  roles RolePermission[]
+
+  @@index([module])
+  @@map("permissions")
+}
+
+model RolePermission {
+  id           String   @id @default(uuid()) @db.Uuid
+  roleId       String   @map("role_id") @db.Uuid
+  permissionId String   @map("permission_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model UserRoleAssignment {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  roleId       String   @map("role_id") @db.Uuid
+  instituteId  String   @map("institute_id") @db.Uuid
+  branchId     String?  @map("branch_id") @db.Uuid
+  isActive     Boolean  @default(true) @map("is_active")
+  assignedAt   DateTime @default(now()) @map("assigned_at") @db.Timestamptz(6)
+  assignedById String?  @map("assigned_by_id") @db.Uuid
+
+  user       User      @relation("AssignedUser", fields: [userId], references: [id], onDelete: Cascade)
+  role       Role      @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  institute  Institute @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  branch     Branch?   @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  assignedBy User?     @relation("AssignedBy", fields: [assignedById], references: [id], onDelete: SetNull)
+
+  @@unique([userId, roleId, instituteId, branchId])
+  @@index([userId, isActive])
+  @@index([instituteId, branchId, isActive])
+  @@map("user_role_assignments")
+}
+
+model Staff {
+  id              String           @id @default(uuid()) @db.Uuid
+  userId          String           @unique @map("user_id") @db.Uuid
+  instituteId     String           @map("institute_id") @db.Uuid
+  branchId        String           @map("branch_id") @db.Uuid
+  employeeCode    String           @map("employee_code")
+  staffType       StaffType        @map("staff_type")
+  designation     String
+  department      String?
+  employmentType  EmploymentType   @default(FULL_TIME) @map("employment_type")
+  joiningDate     DateTime         @map("joining_date") @db.Date
+  status          EmploymentStatus @default(ACTIVE)
+  phone           String?
+  alternatePhone  String?          @map("alternate_phone")
+  address         String?
+  city            String?
+  state           String?
+  pincode         String?
+  photoDocumentId String?          @map("photo_document_id") @db.Uuid
+  deletedAt       DateTime?        @map("deleted_at") @db.Timestamptz(6)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user           User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  institute      Institute            @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  branch         Branch               @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  facultyProfile Faculty?
+  statusHistory  StaffStatusHistory[]
+  documents      DocumentRecord[]     @relation("StaffDocuments")
+
+  @@unique([instituteId, employeeCode])
+  @@index([instituteId, branchId, staffType, status])
+  @@map("staff")
+}
+
+model StaffStatusHistory {
+  id             String           @id @default(uuid()) @db.Uuid
+  staffId        String           @map("staff_id") @db.Uuid
+  previousStatus EmploymentStatus @map("previous_status")
+  newStatus      EmploymentStatus @map("new_status")
+  reason         String?
+  changedById    String?          @map("changed_by_id") @db.Uuid
+  changedAt      DateTime         @default(now()) @map("changed_at") @db.Timestamptz(6)
+
+  staff     Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  changedBy User? @relation("StaffStatusChangedBy", fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([staffId, changedAt(sort: Desc)])
+  @@map("staff_status_history")
+}
+
+model Faculty {
+  id               String   @id @default(uuid()) @db.Uuid
+  staffId          String   @unique @map("staff_id") @db.Uuid
+  userId           String   @unique @map("user_id") @db.Uuid
+  instituteId      String   @map("institute_id") @db.Uuid
+  branchId         String   @map("branch_id") @db.Uuid
+  qualifications   String?
+  specialization   String?
+  subjects         String[] @default([])
+  experienceYears  Int      @default(0) @map("experience_years")
+  bioPublic        String?  @map("bio_public")
+  isFeaturedPublic Boolean  @default(false) @map("is_featured_public")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  staff             Staff                     @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  user              User                      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  institute         Institute                 @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  branch            Branch                    @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  branchAssignments  FacultyBranchAssignment[]
+  batchAssignments   FacultyBatchAssignment[]
+  documents          DocumentRecord[]          @relation("FacultyDocuments")
+  attendanceSessions AttendanceSession[]       @relation("AttendanceSessionFaculty")
+
+  @@index([instituteId, branchId, isFeaturedPublic])
+  @@map("faculty")
+}
+
+model FacultyBranchAssignment {
+  id         String   @id @default(uuid()) @db.Uuid
+  facultyId  String   @map("faculty_id") @db.Uuid
+  branchId   String   @map("branch_id") @db.Uuid
+  isPrimary  Boolean  @default(false) @map("is_primary")
+  assignedAt DateTime @default(now()) @map("assigned_at") @db.Timestamptz(6)
+
+  faculty Faculty @relation(fields: [facultyId], references: [id], onDelete: Cascade)
+  branch  Branch  @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([facultyId, branchId])
+  @@map("faculty_branch_assignments")
+}
+
+model FacultyBatchAssignment {
+  id         String   @id @default(uuid()) @db.Uuid
+  facultyId  String   @map("faculty_id") @db.Uuid
+  batchId    String   @map("batch_id") @db.Uuid
+  subject    String?
+  assignedAt DateTime @default(now()) @map("assigned_at") @db.Timestamptz(6)
+
+  faculty Faculty @relation(fields: [facultyId], references: [id], onDelete: Cascade)
+  batch   Batch   @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@unique([facultyId, batchId])
+  @@map("faculty_batch_assignments")
+}
+
+model Student {
+  id                String        @id @default(uuid()) @db.Uuid
+  userId            String        @unique @map("user_id") @db.Uuid
+  instituteId       String        @map("institute_id") @db.Uuid
+  branchId          String        @map("branch_id") @db.Uuid
+  academicYearId    String?       @map("academic_year_id") @db.Uuid
+  courseId          String?       @map("course_id") @db.Uuid
+  batchId           String?       @map("batch_id") @db.Uuid
+  admissionNumber   String        @map("admission_number")
+  rollNumber        String?       @map("roll_number")
+  dateOfBirth       DateTime?     @map("date_of_birth") @db.Date
+  gender            String?
+  phone             String?
+  alternatePhone    String?       @map("alternate_phone")
+  address           String?
+  city              String?
+  state             String?
+  pincode           String?
+  previousEducation String?       @map("previous_education")
+  qualification     String?
+  targetExam        String?       @map("target_exam")
+  photoDocumentId   String?       @map("photo_document_id") @db.Uuid
+  academicStatus    StudentStatus @default(ACTIVE) @map("academic_status")
+  admissionDate     DateTime      @default(now()) @map("admission_date") @db.Date
+  deletedAt         DateTime?     @map("deleted_at") @db.Timestamptz(6)
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user              User                       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  institute         Institute                  @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  branch            Branch                     @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  academicYear      AcademicYear?              @relation(fields: [academicYearId], references: [id], onDelete: SetNull)
+  course            Course?                    @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  batch             Batch?                     @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  guardians         StudentGuardian[]
+  enrollmentHistory StudentEnrollmentHistory[]
+  statusHistory     StudentStatusHistory[]
+  documents         DocumentRecord[]           @relation("StudentDocuments")
+  attendanceRecords AttendanceRecord[]
+  examRegistrations ExamRegistration[]
+  examMarks         ExamMark[]
+  examMarkCorrections ExamMarkCorrectionHistory[]
+  examResults       ExamStudentResult[]
+
+  @@unique([instituteId, admissionNumber])
+  @@index([instituteId, branchId, academicStatus])
+  @@index([courseId, batchId])
+  @@index([academicYearId])
+  @@map("students")
+}
+
+model StudentEnrollmentHistory {
+  id             String    @id @default(uuid()) @db.Uuid
+  studentId      String    @map("student_id") @db.Uuid
+  branchId       String    @map("branch_id") @db.Uuid
+  academicYearId String?   @map("academic_year_id") @db.Uuid
+  courseId       String?   @map("course_id") @db.Uuid
+  batchId        String?   @map("batch_id") @db.Uuid
+  effectiveFrom  DateTime  @default(now()) @map("effective_from") @db.Date
+  effectiveTo    DateTime? @map("effective_to") @db.Date
+  isCurrent      Boolean   @default(true) @map("is_current")
+  status         String    @default("ACTIVE")
+  notes          String?
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  student      Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  branch       Branch        @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  academicYear AcademicYear? @relation(fields: [academicYearId], references: [id], onDelete: SetNull)
+  course       Course?       @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  batch        Batch?        @relation(fields: [batchId], references: [id], onDelete: SetNull)
+
+  @@index([studentId, isCurrent])
+  @@map("student_enrollment_history")
+}
+
+model StudentStatusHistory {
+  id             String        @id @default(uuid()) @db.Uuid
+  studentId      String        @map("student_id") @db.Uuid
+  previousStatus StudentStatus @map("previous_status")
+  newStatus      StudentStatus @map("new_status")
+  reason         String?
+  changedById    String?       @map("changed_by_id") @db.Uuid
+  changedAt      DateTime      @default(now()) @map("changed_at") @db.Timestamptz(6)
+
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  changedBy User?   @relation("StudentStatusChangedBy", fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([studentId, changedAt(sort: Desc)])
+  @@map("student_status_history")
+}
+
+model Guardian {
+  id          String   @id @default(uuid()) @db.Uuid
+  instituteId String   @map("institute_id") @db.Uuid
+  userId      String?  @unique @map("user_id") @db.Uuid
+  fullName    String   @map("full_name")
+  phone       String
+  email       String?
+  address     String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  institute Institute         @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  user      User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  students  StudentGuardian[]
+
+  @@unique([instituteId, phone])
+  @@index([instituteId, email])
+  @@map("guardians")
+}
+
+model StudentGuardian {
+  id                 String           @id @default(uuid()) @db.Uuid
+  studentId          String           @map("student_id") @db.Uuid
+  guardianId         String           @map("guardian_id") @db.Uuid
+  relationship       GuardianRelation @default(GUARDIAN)
+  isPrimaryContact   Boolean          @default(true) @map("is_primary_contact")
+  isEmergencyContact Boolean          @default(false) @map("is_emergency_contact")
+  receivesAlerts     Boolean          @default(true) @map("receives_alerts")
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  student  Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  guardian Guardian @relation(fields: [guardianId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, guardianId])
+  @@index([guardianId])
+  @@map("student_guardians")
+}
+
+model DocumentRecord {
+  id            String            @id @default(uuid()) @db.Uuid
+  instituteId   String            @map("institute_id") @db.Uuid
+  branchId      String            @map("branch_id") @db.Uuid
+  ownerType     DocumentOwnerType @map("owner_type")
+  studentId     String?           @map("student_id") @db.Uuid
+  facultyId     String?           @map("faculty_id") @db.Uuid
+  staffId       String?           @map("staff_id") @db.Uuid
+  category      DocumentCategory
+  title         String
+  fileName      String            @map("file_name")
+  mimeType      String            @map("mime_type")
+  fileSizeBytes Int               @map("file_size_bytes")
+  storageBucket String            @map("storage_bucket")
+  storagePath   String            @unique @map("storage_path")
+  status        DocumentStatus    @default(ACTIVE)
+  uploadedById  String            @map("uploaded_by_id") @db.Uuid
+  archivedById  String?           @map("archived_by_id") @db.Uuid
+  archivedAt    DateTime?         @map("archived_at") @db.Timestamptz(6)
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  institute  Institute @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  branch     Branch    @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  student    Student?  @relation("StudentDocuments", fields: [studentId], references: [id], onDelete: Cascade)
+  faculty    Faculty?  @relation("FacultyDocuments", fields: [facultyId], references: [id], onDelete: Cascade)
+  staff      Staff?    @relation("StaffDocuments", fields: [staffId], references: [id], onDelete: Cascade)
+  uploadedBy User      @relation("DocumentUploadedBy", fields: [uploadedById], references: [id], onDelete: Restrict)
+  archivedBy User?     @relation("DocumentArchivedBy", fields: [archivedById], references: [id], onDelete: SetNull)
+
+  @@index([instituteId, ownerType, status])
+  @@index([studentId, status])
+  @@index([facultyId, status])
+  @@index([staffId, status])
+  @@map("document_records")
+}
+
+model AuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  instituteId String?  @map("institute_id") @db.Uuid
+  branchId    String?  @map("branch_id") @db.Uuid
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  actorEmail  String?  @map("actor_email")
+  actorRole   String?  @map("actor_role")
+  action      String
+  entityType  String   @map("entity_type")
+  entityId    String?  @map("entity_id")
+  metadata    Json?
+  ipAddress   String?  @map("ip_address")
+  userAgent   String?  @map("user_agent")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  institute Institute? @relation(fields: [instituteId], references: [id], onDelete: SetNull)
+  branch    Branch?    @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  actorUser User?      @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([instituteId, createdAt(sort: Desc)])
+  @@index([branchId, createdAt(sort: Desc)])
+  @@index([actorUserId, createdAt(sort: Desc)])
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}
+
+model Notification {
+  id              String    @id @default(uuid()) @db.Uuid
+  instituteId     String    @map("institute_id") @db.Uuid
+  branchId        String?   @map("branch_id") @db.Uuid
+  recipientUserId String    @map("recipient_user_id") @db.Uuid
+  title           String
+  body            String
+  category        String    @default("SYSTEM")
+  isRead          Boolean   @default(false) @map("is_read")
+  readAt          DateTime? @map("read_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  institute     Institute @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+  branch        Branch?   @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  recipientUser User      @relation(fields: [recipientUserId], references: [id], onDelete: Cascade)
+
+  @@index([recipientUserId, isRead, createdAt(sort: Desc)])
+  @@map("notifications")
+}
+
+model AttendanceSession {
+  id                   String    @id @default(uuid()) @db.Uuid
+  instituteId          String    @map("institute_id") @db.Uuid
+  branchId             String    @map("branch_id") @db.Uuid
+  academicYearId       String    @map("academic_year_id") @db.Uuid
+  courseId             String    @map("course_id") @db.Uuid
+  batchId              String    @map("batch_id") @db.Uuid
+  attendanceDate       DateTime  @map("attendance_date") @db.Date
+  markedByUserId       String    @map("marked_by_user_id") @db.Uuid
+  markedByFacultyId    String?   @map("marked_by_faculty_id") @db.Uuid
+  lastModifiedByUserId String?   @map("last_modified_by_user_id") @db.Uuid
+  lastModifiedAt       DateTime? @map("last_modified_at") @db.Timestamptz(6)
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  institute          Institute          @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  branch             Branch             @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  academicYear       AcademicYear       @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  course             Course             @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  batch              Batch              @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  markedByUser       User               @relation("AttendanceSessionMarkedBy", fields: [markedByUserId], references: [id], onDelete: Restrict)
+  markedByFaculty    Faculty?           @relation("AttendanceSessionFaculty", fields: [markedByFacultyId], references: [id], onDelete: SetNull)
+  lastModifiedByUser User?              @relation("AttendanceSessionModifiedBy", fields: [lastModifiedByUserId], references: [id], onDelete: SetNull)
+  records            AttendanceRecord[]
+
+  @@unique([batchId, attendanceDate])
+  @@unique([id, instituteId, branchId, academicYearId, courseId, batchId, attendanceDate], map: "att_sessions_scope_id_key")
+  @@index([instituteId, attendanceDate(sort: Desc)])
+  @@index([instituteId, branchId, attendanceDate(sort: Desc)])
+  @@index([courseId, academicYearId, attendanceDate(sort: Desc)], map: "att_sessions_course_ay_date_idx")
+  @@map("attendance_sessions")
+}
+
+model AttendanceRecord {
+  id                   String           @id @default(uuid()) @db.Uuid
+  sessionId            String           @map("session_id") @db.Uuid
+  instituteId          String           @map("institute_id") @db.Uuid
+  branchId             String           @map("branch_id") @db.Uuid
+  academicYearId       String           @map("academic_year_id") @db.Uuid
+  courseId             String           @map("course_id") @db.Uuid
+  batchId              String           @map("batch_id") @db.Uuid
+  studentId            String           @map("student_id") @db.Uuid
+  attendanceDate       DateTime         @map("attendance_date") @db.Date
+  status               AttendanceStatus
+  remarks              String?
+  markedByUserId       String           @map("marked_by_user_id") @db.Uuid
+  lastModifiedByUserId String?          @map("last_modified_by_user_id") @db.Uuid
+  lastCorrectionReason String?          @map("last_correction_reason")
+  lastModifiedAt       DateTime?        @map("last_modified_at") @db.Timestamptz(6)
+  createdAt            DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  session            AttendanceSession             @relation(fields: [sessionId, instituteId, branchId, academicYearId, courseId, batchId, attendanceDate], references: [id, instituteId, branchId, academicYearId, courseId, batchId, attendanceDate], onDelete: Restrict, map: "att_records_session_scope_fkey")
+  institute          Institute                     @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  branch             Branch                        @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  academicYear       AcademicYear                  @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  course             Course                        @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  batch              Batch                         @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  student            Student                       @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  markedByUser       User                          @relation("AttendanceRecordMarkedBy", fields: [markedByUserId], references: [id], onDelete: Restrict)
+  lastModifiedByUser User?                         @relation("AttendanceRecordModifiedBy", fields: [lastModifiedByUserId], references: [id], onDelete: SetNull)
+  correctionHistory  AttendanceCorrectionHistory[]
+
+  @@unique([batchId, studentId, attendanceDate])
+  @@unique([sessionId, studentId])
+  @@index([instituteId, branchId, attendanceDate(sort: Desc)])
+  @@index([studentId, attendanceDate(sort: Desc)])
+  @@index([batchId, attendanceDate(sort: Desc), status])
+  @@index([instituteId, status, attendanceDate(sort: Desc)])
+  @@map("attendance_records")
+}
+
+model AttendanceCorrectionHistory {
+  id                 String           @id @default(uuid()) @db.Uuid
+  attendanceRecordId String           @map("attendance_record_id") @db.Uuid
+  previousStatus     AttendanceStatus @map("previous_status")
+  newStatus          AttendanceStatus @map("new_status")
+  previousRemarks    String?          @map("previous_remarks")
+  newRemarks         String?          @map("new_remarks")
+  reason             String
+  correctedById      String           @map("corrected_by_id") @db.Uuid
+  correctedAt        DateTime         @default(now()) @map("corrected_at") @db.Timestamptz(6)
+
+  attendanceRecord AttendanceRecord @relation(fields: [attendanceRecordId], references: [id], onDelete: Restrict)
+  correctedBy      User             @relation("AttendanceCorrectionChangedBy", fields: [correctedById], references: [id], onDelete: Restrict)
+
+  @@index([attendanceRecordId, correctedAt(sort: Desc)], map: "att_corr_hist_record_corrected_at_idx")
+  @@index([correctedById, correctedAt(sort: Desc)])
+  @@map("attendance_correction_history")
+}
+
+model Examination {
+  id                   String           @id @default(uuid()) @db.Uuid
+  instituteId          String           @map("institute_id") @db.Uuid
+  branchId             String           @map("branch_id") @db.Uuid
+  academicYearId       String           @map("academic_year_id") @db.Uuid
+  courseId             String           @map("course_id") @db.Uuid
+  batchId              String?          @map("batch_id") @db.Uuid
+  code                 String
+  name                 String
+  examType             ExamType         @map("exam_type")
+  description          String?
+  startDate            DateTime         @map("start_date") @db.Date
+  endDate              DateTime         @map("end_date") @db.Date
+  registrationDeadline DateTime?        @map("registration_deadline") @db.Date
+  isActive             Boolean          @default(true) @map("is_active")
+  resultStatus         ExamResultStatus @default(DRAFT) @map("result_status")
+  createdById          String           @map("created_by_id") @db.Uuid
+  submittedById        String?          @map("submitted_by_id") @db.Uuid
+  submittedAt          DateTime?        @map("submitted_at") @db.Timestamptz(6)
+  reviewedById         String?          @map("reviewed_by_id") @db.Uuid
+  reviewedAt           DateTime?        @map("reviewed_at") @db.Timestamptz(6)
+  approvedById         String?          @map("approved_by_id") @db.Uuid
+  approvedAt           DateTime?        @map("approved_at") @db.Timestamptz(6)
+  publishedById        String?          @map("published_by_id") @db.Uuid
+  publishedAt          DateTime?        @map("published_at") @db.Timestamptz(6)
+  lastDecisionReason   String?          @map("last_decision_reason")
+  createdAt            DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  institute         Institute                     @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  branch            Branch                        @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  academicYear      AcademicYear                  @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  course            Course                        @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  batch             Batch?                        @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  createdBy         User                          @relation("ExamCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  submittedBy       User?                         @relation("ExamSubmittedBy", fields: [submittedById], references: [id], onDelete: SetNull)
+  reviewedBy        User?                         @relation("ExamReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  approvedBy        User?                         @relation("ExamApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  publishedBy       User?                         @relation("ExamPublishedBy", fields: [publishedById], references: [id], onDelete: SetNull)
+  subjects          ExamSubject[]
+  registrations     ExamRegistration[]
+  marks             ExamMark[]
+  markCorrections   ExamMarkCorrectionHistory[]
+  studentResults    ExamStudentResult[]
+  statusTransitions ExamStatusTransitionHistory[]
+
+  @@unique([instituteId, code])
+  @@unique([id, instituteId, branchId, academicYearId, courseId], map: "exams_scope_id_key")
+  @@unique([id, instituteId, branchId], map: "exams_branch_scope_key")
+  @@unique([id, instituteId], map: "exams_inst_scope_key")
+  @@index([instituteId, branchId, isActive, startDate(sort: Desc)], map: "exams_inst_branch_active_start_idx")
+  @@index([instituteId, resultStatus, startDate(sort: Desc)], map: "exams_inst_res_status_start_idx")
+  @@index([courseId, academicYearId, batchId], map: "exams_course_ay_batch_idx")
+  @@map("examinations")
+}
+
+model ExamSubject {
+  id              String   @id @default(uuid()) @db.Uuid
+  examinationId   String   @map("examination_id") @db.Uuid
+  instituteId     String   @map("institute_id") @db.Uuid
+  subjectCode     String   @map("subject_code")
+  subjectName     String   @map("subject_name")
+  maxMarks        Decimal  @map("max_marks") @db.Decimal(7, 2)
+  passingMarks    Decimal  @map("passing_marks") @db.Decimal(7, 2)
+  examDate        DateTime @map("exam_date") @db.Date
+  startTime       String   @map("start_time")
+  endTime         String   @map("end_time")
+  durationMinutes Int      @map("duration_minutes")
+  instructions    String?
+  displayOrder    Int      @default(1) @map("display_order")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  examination       Examination                 @relation(fields: [examinationId, instituteId], references: [id, instituteId], onDelete: Restrict, map: "exam_subjects_exam_inst_fkey")
+  institute         Institute                   @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  marks             ExamMark[]
+  correctionHistory ExamMarkCorrectionHistory[]
+
+  @@unique([examinationId, subjectCode])
+  @@unique([id, examinationId, instituteId], map: "exam_subjects_scope_id_key")
+  @@index([examinationId, displayOrder])
+  @@index([instituteId, examDate])
+  @@map("exam_subjects")
+}
+
+model ExamRegistration {
+  id              String                 @id @default(uuid()) @db.Uuid
+  examinationId   String                 @map("examination_id") @db.Uuid
+  instituteId     String                 @map("institute_id") @db.Uuid
+  branchId        String                 @map("branch_id") @db.Uuid
+  studentId       String                 @map("student_id") @db.Uuid
+  status          ExamRegistrationStatus @default(REGISTERED)
+  registeredById  String                 @map("registered_by_id") @db.Uuid
+  registeredAt    DateTime               @default(now()) @map("registered_at") @db.Timestamptz(6)
+  cancelledReason String?                @map("cancelled_reason")
+  cancelledById   String?                @map("cancelled_by_id") @db.Uuid
+  cancelledAt     DateTime?              @map("cancelled_at") @db.Timestamptz(6)
+  createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  examination  Examination @relation(fields: [examinationId, instituteId, branchId], references: [id, instituteId, branchId], onDelete: Restrict, map: "exam_regs_exam_scope_fkey")
+  institute    Institute   @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  branch       Branch      @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  student      Student     @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  registeredBy User        @relation("ExamRegRegisteredBy", fields: [registeredById], references: [id], onDelete: Restrict)
+  cancelledBy  User?       @relation("ExamRegCancelledBy", fields: [cancelledById], references: [id], onDelete: SetNull)
+  marks        ExamMark[]
+
+  @@unique([examinationId, studentId])
+  @@unique([id, examinationId, instituteId, studentId], map: "exam_regs_scope_id_key")
+  @@index([instituteId, branchId, status], map: "exam_regs_inst_branch_status_idx")
+  @@index([studentId, status])
+  @@map("exam_registrations")
+}
+
+model ExamMark {
+  id                   String         @id @default(uuid()) @db.Uuid
+  examinationId        String         @map("examination_id") @db.Uuid
+  examSubjectId        String         @map("exam_subject_id") @db.Uuid
+  registrationId       String         @map("registration_id") @db.Uuid
+  instituteId          String         @map("institute_id") @db.Uuid
+  studentId            String         @map("student_id") @db.Uuid
+  status               ExamMarkStatus @default(EVALUATED)
+  marksObtained        Decimal?       @map("marks_obtained") @db.Decimal(7, 2)
+  remarks              String?
+  isDraft              Boolean        @default(true) @map("is_draft")
+  enteredById          String         @map("entered_by_id") @db.Uuid
+  submittedById        String?        @map("submitted_by_id") @db.Uuid
+  submittedAt          DateTime?      @map("submitted_at") @db.Timestamptz(6)
+  lastCorrectedById    String?        @map("last_corrected_by_id") @db.Uuid
+  lastCorrectionReason String?        @map("last_correction_reason")
+  lastCorrectedAt      DateTime?      @map("last_corrected_at") @db.Timestamptz(6)
+  createdAt            DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  examination       Examination                 @relation(fields: [examinationId, instituteId], references: [id, instituteId], onDelete: Restrict, map: "exam_marks_exam_inst_fkey")
+  examSubject       ExamSubject                 @relation(fields: [examSubjectId, examinationId, instituteId], references: [id, examinationId, instituteId], onDelete: Restrict, map: "exam_marks_subject_scope_fkey")
+  registration      ExamRegistration            @relation(fields: [registrationId, examinationId, instituteId, studentId], references: [id, examinationId, instituteId, studentId], onDelete: Restrict, map: "exam_marks_reg_scope_fkey")
+  institute         Institute                   @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  student           Student                     @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  enteredBy         User                        @relation("ExamMarkEnteredBy", fields: [enteredById], references: [id], onDelete: Restrict)
+  submittedBy       User?                       @relation("ExamMarkSubmittedBy", fields: [submittedById], references: [id], onDelete: SetNull)
+  lastCorrectedBy   User?                       @relation("ExamMarkCorrectedBy", fields: [lastCorrectedById], references: [id], onDelete: SetNull)
+  correctionHistory ExamMarkCorrectionHistory[]
+
+  @@unique([examSubjectId, studentId])
+  @@unique([examSubjectId, registrationId])
+  @@unique([id, examinationId, examSubjectId, studentId], map: "exam_marks_hist_scope_key")
+  @@index([examinationId, isDraft, status])
+  @@index([studentId, examinationId])
+  @@map("exam_marks")
+}
+
+model ExamMarkCorrectionHistory {
+  id             String         @id @default(uuid()) @db.Uuid
+  examMarkId     String         @map("exam_mark_id") @db.Uuid
+  examinationId  String         @map("examination_id") @db.Uuid
+  examSubjectId  String         @map("exam_subject_id") @db.Uuid
+  studentId      String         @map("student_id") @db.Uuid
+  previousMarks  Decimal?       @map("previous_marks") @db.Decimal(7, 2)
+  newMarks       Decimal?       @map("new_marks") @db.Decimal(7, 2)
+  previousStatus ExamMarkStatus @map("previous_status")
+  newStatus      ExamMarkStatus @map("new_status")
+  reason         String
+  correctedById  String         @map("corrected_by_id") @db.Uuid
+  correctedAt    DateTime       @default(now()) @map("corrected_at") @db.Timestamptz(6)
+
+  examMark    ExamMark    @relation(fields: [examMarkId, examinationId, examSubjectId, studentId], references: [id, examinationId, examSubjectId, studentId], onDelete: Restrict, map: "exam_mark_corr_mark_scope_fkey")
+  examination Examination @relation(fields: [examinationId], references: [id], onDelete: Restrict)
+  examSubject ExamSubject @relation(fields: [examSubjectId], references: [id], onDelete: Restrict)
+  student     Student     @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  correctedBy User        @relation("ExamMarkCorrChangedBy", fields: [correctedById], references: [id], onDelete: Restrict)
+
+  @@index([examMarkId, correctedAt(sort: Desc)], map: "exam_mark_corr_mark_at_idx")
+  @@index([examinationId, correctedAt(sort: Desc)], map: "exam_mark_corr_exam_at_idx")
+  @@index([correctedById, correctedAt(sort: Desc)], map: "exam_mark_corr_user_at_idx")
+  @@map("exam_mark_correction_history")
+}
+
+model ExamStudentResult {
+  id                    String            @id @default(uuid()) @db.Uuid
+  examinationId         String            @map("examination_id") @db.Uuid
+  instituteId           String            @map("institute_id") @db.Uuid
+  branchId              String            @map("branch_id") @db.Uuid
+  academicYearId        String            @map("academic_year_id") @db.Uuid
+  courseId              String            @map("course_id") @db.Uuid
+  batchId               String?           @map("batch_id") @db.Uuid
+  studentId             String            @map("student_id") @db.Uuid
+  totalObtained         Decimal           @map("total_obtained") @db.Decimal(9, 2)
+  totalMaxMarks         Decimal           @map("total_max_marks") @db.Decimal(9, 2)
+  percentage            Decimal?          @db.Decimal(5, 2)
+  outcome               ExamResultOutcome
+  evaluatedSubjectCount Int               @default(0) @map("evaluated_subject_count")
+  absentSubjectCount    Int               @default(0) @map("absent_subject_count")
+  exemptSubjectCount    Int               @default(0) @map("exempt_subject_count")
+  passedSubjectCount    Int               @default(0) @map("passed_subject_count")
+  failedSubjectCount    Int               @default(0) @map("failed_subject_count")
+  calculatedAt          DateTime          @default(now()) @map("calculated_at") @db.Timestamptz(6)
+  updatedAt             DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  examination  Examination  @relation(fields: [examinationId, instituteId, branchId, academicYearId, courseId], references: [id, instituteId, branchId, academicYearId, courseId], onDelete: Restrict, map: "exam_results_exam_scope_fkey")
+  institute    Institute    @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  branch       Branch       @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  course       Course       @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  batch        Batch?       @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  student      Student      @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@unique([examinationId, studentId])
+  @@index([instituteId, branchId, outcome], map: "exam_results_inst_branch_outcome_idx")
+  @@index([studentId, calculatedAt(sort: Desc)], map: "exam_results_student_calc_at_idx")
+  @@index([courseId, academicYearId, batchId], map: "exam_results_course_ay_batch_idx")
+  @@map("exam_student_results")
+}
+
+model ExamStatusTransitionHistory {
+  id             String           @id @default(uuid()) @db.Uuid
+  examinationId  String           @map("examination_id") @db.Uuid
+  previousStatus ExamResultStatus @map("previous_status")
+  newStatus      ExamResultStatus @map("new_status")
+  reason         String?
+  actedById      String           @map("acted_by_id") @db.Uuid
+  actedAt        DateTime         @default(now()) @map("acted_at") @db.Timestamptz(6)
+
+  examination Examination @relation(fields: [examinationId], references: [id], onDelete: Restrict)
+  actedBy     User        @relation("ExamTransitionActedBy", fields: [actedById], references: [id], onDelete: Restrict)
+
+  @@index([examinationId, actedAt(sort: Desc)], map: "exam_trans_hist_exam_acted_at_idx")
+  @@index([actedById, actedAt(sort: Desc)], map: "exam_trans_hist_user_acted_at_idx")
+  @@map("exam_status_transition_history")
+}
