@@ -94,7 +94,7 @@ export const ERP_NAV_ITEMS: ErpNavItem[] = [
     label: "Examinations",
     href: "/erp/exams",
     icon: "ClipboardCheck",
-    requiredPermission: PERMISSIONS.EXAMS_VIEW,
+    requiredPermission: PERMISSIONS.EXAMINATIONS_VIEW,
     group: "Academics & Operations",
   },
   {
