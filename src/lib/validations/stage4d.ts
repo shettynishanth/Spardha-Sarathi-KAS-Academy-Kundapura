@@ -330,6 +330,11 @@ export const examRegistrationCancelSchema = z.object({
     .max(300, "Cancellation reason cannot exceed 300 characters."),
 });
 
+export const examRegistrationReactivateSchema = z.object({
+  examinationId: z.string().uuid("Invalid examination identifier."),
+  registrationId: z.string().uuid("Invalid registration identifier."),
+});
+
 export type ExamSubjectCreateInput = z.infer<typeof examSubjectCreateSchema>;
 export type ExamSubjectUpdateInput = z.infer<typeof examSubjectUpdateSchema>;
 export type ExamSubjectReorderInput = z.infer<typeof examSubjectReorderSchema>;
@@ -337,4 +342,7 @@ export type ExamRegisterSingleInput = z.infer<typeof examRegisterSingleSchema>;
 export type ExamRegisterBulkInput = z.infer<typeof examRegisterBulkSchema>;
 export type ExamRegistrationCancelInput = z.infer<
   typeof examRegistrationCancelSchema
+>;
+export type ExamRegistrationReactivateInput = z.infer<
+  typeof examRegistrationReactivateSchema
 >;
